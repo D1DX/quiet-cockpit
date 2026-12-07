@@ -196,5 +196,112 @@ class Collect(unittest.TestCase):
         self.assertNotIn('channels', F)
 
 
+HELD_PROBES = dict(CONFIG, read={'held': [{'name': 'run slot', 'glob': '/x/*', 'max_age_s': 7200}],
+                                 'probes': [{'name': 'gateway key', 'url': 'http://g', 'expect': [200]}]})
+
+
+class HeldAndProbes(unittest.TestCase):
+    def facts(self, ages, statuses):
+        f = copy.deepcopy(OK_FACTS)
+        f['held'] = {'ok': True, 'v': [{'name': 'run slot', 'paths': [{'path': '/x/%d' % i, 'age_s': a} for i, a in enumerate(ages)]}]}
+        f['probes'] = {'ok': True, 'v': [dict({'name': 'gateway key', 'status': s}, **({} if s else {'why': 'refused'})) for s in statuses]}
+        return f
+
+    def test_young_runs_and_a_good_key_print_nothing(self):
+        code, lines, _, page = run(self.facts([60], [200]), HELD_PROBES)
+        self.assertEqual((code, lines), (0, []))
+        self.assertIn('Held runs', page)
+        self.assertIn('Keys', page)
+
+    def test_a_run_past_its_limit(self):
+        code, lines, _, _ = run(self.facts([60, 3 * 3600], [200]), HELD_PROBES)
+        self.assertEqual((code, lines), (1, ['stub-server: held: run slot: /x/1 held 3h 0m, over 2h 0m']))
+
+    def test_a_refused_or_silent_key(self):
+        self.assertEqual(run(self.facts([], [401]), HELD_PROBES)[1], ['stub-server: probes: gateway key answered 401'])
+        self.assertEqual(run(self.facts([], [None]), HELD_PROBES)[1], ['stub-server: probes: gateway key did not answer (refused)'])
+
+
+class DeadServer(unittest.TestCase):
+    def test_one_reason_is_one_line(self):
+        dead = {'ok': False, 'why': 'Connection timed out'}
+        f = changed(host=dead, containers=dead, services=dead)
+        self.assertEqual(run(f)[1], ['stub-server: host, containers, services: not read (Connection timed out)'])
+
+
+class ReadHeldAndProbes(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('read_server2', os.path.join(HERE, 'read.py'))
+        self.m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.m)
+
+    def test_held_gives_each_path_its_age(self):
+        with tempfile.TemporaryDirectory() as d:
+            for n, age in (('a', 10), ('b', 9000)):
+                path = os.path.join(d, n)
+                open(path, 'w').close()
+                t = NOW.timestamp() - age
+                os.utime(path, (t, t))
+            self.m.P.clear(); self.m.P.update({'held': [{'name': 'slot', 'glob': os.path.join(d, '*'), 'max_age_s': 7200}]})
+            v = self.m.held()
+        self.assertEqual([x['path'][-1] for x in v[0]['paths']], ['a', 'b'])
+        self.assertGreater(v[0]['paths'][1]['age_s'], 8000)
+
+    def test_probe_sends_the_key_from_its_file_and_reports_the_status(self):
+        import http.server, threading
+        seen = []
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append(self.headers.get('Authorization'))
+                self.send_response(200 if self.headers.get('Authorization') == 'Bearer good' else 401)
+                self.end_headers()
+
+            def log_message(self, *a):
+                pass
+
+        srv = http.server.HTTPServer(('127.0.0.1', 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                url = 'http://127.0.0.1:%d/' % srv.server_port
+                for key, want in (('good', 200), ('spent', 401)):
+                    kf = os.path.join(d, 'key')
+                    with open(kf, 'w') as f:
+                        f.write(key + '\n')
+                    self.m.P.clear(); self.m.P.update({'probes': [{'name': 'k', 'url': url, 'key_file': kf}]})
+                    self.assertEqual(self.m.probes()[0]['status'], want)
+                self.m.P.clear(); self.m.P.update({'probes': [{'name': 'k', 'url': 'http://127.0.0.1:1/'}]})
+                gone = self.m.probes()[0]
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertEqual(seen, ['Bearer good', 'Bearer spent'])
+        self.assertIsNone(gone['status'])
+        self.assertTrue(gone['why'])
+
+
+class CollectOverSsh(unittest.TestCase):
+    def test_an_unknown_host_key_marks_every_part_not_read(self):
+        sys.path.insert(0, HERE)
+        import collect
+        with tempfile.TemporaryDirectory() as d:
+            fake = os.path.join(d, 'ssh')
+            with open(fake, 'w') as f:
+                f.write('#!/bin/sh\ncat >/dev/null\necho "Host key verification failed." >&2\nexit 255\n')
+            os.chmod(fake, 0o755)
+            old = os.environ['PATH']
+            os.environ['PATH'] = d + os.pathsep + old
+            try:
+                C = collect.via(dict(CONFIG, read={'certs': []}), 'test-server')
+                F = collect.collect(C)
+            finally:
+                os.environ['PATH'] = old
+        self.assertEqual(C['transport'], 'ssh')
+        for k in ('host', 'containers', 'services'):
+            self.assertEqual(F[k], {'ok': False, 'why': 'Host key verification failed.'})
+        self.assertNotIn('vm', F)  # the cloud's own facts are not read over ssh
+
+
 if __name__ == '__main__':
     unittest.main()

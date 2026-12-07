@@ -354,6 +354,23 @@
           "path": "/etc/ssh/certs/agent-cert.pub",
           "min_left_s": 14400
         }
+      ],
+      "held": [
+        {
+          "name": "Run holding a slot",
+          "glob": "/srv/app/runs/*/lock",
+          "max_age_s": 7200
+        }
+      ],
+      "probes": [
+        {
+          "name": "Model gateway key",
+          "url": "http://127.0.0.1:8080/v1/models",
+          "key_file": "/etc/app/gateway.key",
+          "expect": [
+            200
+          ]
+        }
       ]
     },
     "channels": [
@@ -382,6 +399,9 @@
       "signin_min_left_s": 600,
       "cert_min_left_s": 1209600,
       "heartbeat_max_age_s": 7200
+    },
+    "ssh": {
+      "target": "example-server"
     }
   }
 }

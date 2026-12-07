@@ -2,7 +2,7 @@
 # read-only: the host, its containers, the channels file, programs, services and certificates (a cert has "kind": "x509", the default, or "ssh"). Prints one JSON.
 # Writes nothing anywhere; each part that cannot be read carries its reason instead of a value. A part the argument
 # does not name is not in the output.
-import datetime as dt, json, os, ssl, subprocess, sys
+import datetime as dt, glob, json, os, ssl, subprocess, sys, time, urllib.error, urllib.request
 
 P = {}  # what to read: the one JSON argument, set by main
 
@@ -93,10 +93,37 @@ def certs():
         out.append({'name': c['name'], 'expires_at': end.isoformat()})
     return out
 
+def held():
+    """Paths matching each "held" glob, with their age: a run that holds a slot past its limit."""
+    out = []
+    for h in P['held']:
+        now = time.time()
+        out.append({'name': h['name'], 'paths': [{'path': p, 'age_s': now - os.stat(p).st_mtime} for p in sorted(glob.glob(h['glob']))]})
+    return out
+
+def probes():
+    """One HTTP call per probe, the key read from its file on this machine at each run: the status, or why there is none."""
+    out = []
+    for pr in P['probes']:
+        req = urllib.request.Request(pr['url'], method=pr.get('method', 'GET'))
+        if pr.get('key_file'):
+            with open(pr['key_file']) as f:
+                key = f.read().strip()
+            req.add_header(pr.get('header', 'Authorization'), (pr.get('scheme', 'Bearer') + ' ' + key).strip())
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                out.append({'name': pr['name'], 'status': r.status})
+        except urllib.error.HTTPError as ex:
+            out.append({'name': pr['name'], 'status': ex.code})
+        except Exception as ex:
+            out.append({'name': pr['name'], 'status': None, 'why': str(ex)[:120]})
+    return out
+
 if __name__ == '__main__':
     P.update(json.loads(sys.argv[1]) if len(sys.argv) > 1 else {})
     out = {'host': part(host), 'containers': part(containers), 'services': part(services)}
-    for key, named, f in (('channels', 'channels_file', channels), ('programs', 'programs', programs), ('certs', 'certs', certs)):
+    for key, named, f in (('channels', 'channels_file', channels), ('programs', 'programs', programs), ('certs', 'certs', certs),
+                          ('held', 'held', held), ('probes', 'probes', probes)):
         if P.get(named):
             out[key] = part(f)
     print(json.dumps(out))

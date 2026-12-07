@@ -2,7 +2,7 @@
 """The server's page and its exception lines, from the facts of collect.py and the "server" part of the project's
 settings file.
 
-  build.py --config <settings.json> --out <page.html> [--facts facts.json]
+  build.py --config <settings.json> --out <page.html> [--facts facts.json] [--via <ssh target>]
 
 One self-contained HTML page in the project cockpit's look: what runs, each program's version and state, the channels,
 disk and memory, the daily copies, the sign-in and certificate expiry, for the parts the facts hold. Prints one line per
@@ -103,6 +103,39 @@ def s_certs(F, C):
         out.append(row(f'<b>{e(c["name"])}</b>', f'<span class="{"danger" if soon else "ok"}">expires {when(iso(c["expires_at"]))} (in {ago(left)})</span>'
                        if left > 0 else '<span class="danger">expired</span>'))
     return ''.join(out), (f'{len(p["v"]) - bad}/{len(p["v"])} valid', 'danger' if bad else 'ok')
+
+
+def s_held(F, C):
+    p = F['held']
+    if not p['ok']:
+        return nr(p['why']), ('not read', 'danger')
+    out, bad = [], 0
+    limit = {h['name']: h['max_age_s'] for h in C['read']['held']}
+    for h in p['v']:
+        for x in h['paths']:
+            over = x['age_s'] > limit[h['name']]
+            if over:
+                bad += 1
+                X.append(f'held: {h["name"]}: {x["path"]} held {ago(x["age_s"])}, over {ago(limit[h["name"]])}')
+            out.append(row(f'<b>{e(h["name"])}</b> {e(x["path"])}', f'<span class="{"danger" if over else "ok"}">held {ago(x["age_s"])}</span>'))
+        if not h['paths']:
+            out.append(row(f'<b>{e(h["name"])}</b>', '<span class="ok">none held</span>'))
+    return ''.join(out), (f'{bad} over limit' if bad else 'none stuck', 'danger' if bad else 'ok')
+
+
+def s_probes(F, C):
+    p = F['probes']
+    if not p['ok']:
+        return nr(p['why']), ('not read', 'danger')
+    out, bad = [], 0
+    expect = {pr['name']: pr.get('expect', [200]) for pr in C['read']['probes']}
+    for pr in p['v']:
+        good = pr['status'] in expect[pr['name']]
+        if not good:
+            bad += 1
+            X.append(f'probes: {pr["name"]} ' + (f'answered {pr["status"]}' if pr['status'] else f'did not answer ({pr.get("why")})'))
+        out.append(row(f'<b>{e(pr["name"])}</b>', f'<span class="{"ok" if good else "danger"}">{e(pr["status"] or "no answer")}</span>'))
+    return ''.join(out), (f'{len(p["v"]) - bad}/{len(p["v"])} answer', 'danger' if bad else 'ok')
 
 
 def s_channels(F, C):
@@ -268,9 +301,12 @@ def build(F, C, now):
     global TZ, NOW, X
     TZ, NOW, X = ZoneInfo(C['timezone']), now, []
     heartbeat(F, C)
+    whys = {}  # one line per reason: a dead server is one fault, not one per part
     for k, p in F.items():
         if isinstance(p, dict) and 'ok' in p and not p['ok']:
-            X.append(f'{k}: not read ({p["why"]})')
+            whys.setdefault(p['why'], []).append(k)
+    for why, ks in whys.items():
+        X.append(f'{", ".join(ks)}: not read ({why})')
     tiles, secs = [], []
     add = lambda title, q, h, tile=None: (secs.append((title, q, h)), tile and tiles.append((title, tile)))
     if 'channels' in F:
@@ -284,6 +320,10 @@ def build(F, C, now):
         h, t = s_signin(F, C); add('Server sign-in', 'Can the agents read the server now?', h, t)
     if 'certs' in F:
         h, t = s_certs(F, C); add('Certificates', 'Does each certificate stay valid?', h, t)
+    if 'held' in F:
+        h, t = s_held(F, C); add('Held runs', 'Is any run holding its slot past its limit?', h, t)
+    if 'probes' in F:
+        h, t = s_probes(F, C); add('Keys', 'Does each service accept its key?', h, t)
     tile_h = '<div class="tiles">' + ''.join(f'<div class="tile"><div class="k">{e(k)}</div><div class="v {c}">{e(v)}</div></div>'
                                                for k, (v, c) in tiles) + '</div>'
     gen = iso(F['generated_at']) if F.get('generated_at') else None
@@ -305,6 +345,7 @@ def main():
     ar.add_argument('--config', required=True)
     ar.add_argument('--facts')
     ar.add_argument('--out', required=True)
+    ar.add_argument('--via', help='read over ssh to this target, whatever the settings say')
     a = ar.parse_args()
     try:
         C = json.load(open(a.config))['server']
@@ -316,7 +357,7 @@ def main():
         else:
             sys.path.insert(0, HERE)
             import collect
-            F = collect.collect(C)
+            F = collect.collect(collect.via(C, a.via))
         page, lines = build(F, C, dt.datetime.now(dt.timezone.utc))
     except (OSError, ValueError, KeyError) as ex:
         print(f'build.py: {type(ex).__name__}: {ex}', file=sys.stderr)

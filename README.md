@@ -4,7 +4,7 @@ Read-only cockpit pages for a project and its servers. A cockpit writes one self
 
 Two kinds:
 
-- **Server monitor** (`src/servers/`): reads one server and reports its containers, services and timers, its disk and memory, its daily snapshots, sign-in and certificate expiry, and the state of its chat channels. `collect.py` gathers the facts, `read.py` runs on the server as root, and `build.py` writes the page and the exception lines. The facts' `generated_at` is the heartbeat: stale facts are a problem too. Exit codes: `0` healthy, `1` problems, `2` usage or settings error.
+- **Server monitor** (`src/servers/`): reads one server and reports its containers, services and timers, its disk and memory, its daily snapshots, sign-in and certificate expiry, the state of its chat channels, runs that hold a slot past their limit, and services that no longer accept their key. `collect.py` gathers the facts, `read.py` runs on the server as root, and `build.py` writes the page and the exception lines. The facts' `generated_at` is the heartbeat: stale facts are a problem too. Exit codes: `0` healthy, `1` problems, `2` usage or settings error.
 - **Project page** (`src/projects/`): shows a project's board, open questions, milestones, recent commits and file tree. It reads them through the commands your settings name, plus `git log` on local copies (it never fetches).
 
 ## Use
@@ -16,7 +16,7 @@ python3 src/servers/build.py --config path/to/settings.json --out server.html
 python3 src/projects/build.py "My Project" --config path/to/settings.json --out project.html
 ```
 
-Without `--facts`, the server monitor collects first. With `"transport": "gcloud"` it reads a Google Cloud VM over IAP ssh in an existing gcloud session, and never signs in or renews anything. With `"transport": "local"` it reads the machine it runs on.
+Without `--facts`, the server monitor collects first. Add `--via <ssh target>` to run the same checks from another machine. A server that is down or presents an unknown host key is then reported, where a monitor running on that server would go silent with it. With `"transport": "gcloud"` it reads a Google Cloud VM over IAP ssh in an existing gcloud session, and never signs in or renews anything. With `"transport": "local"` it reads the machine it runs on.
 
 Every settings key: [`docs/settings.md`](docs/settings.md).
 

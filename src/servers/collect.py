@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """The collector: one JSON of facts about one server, read-only, from the "server" part of the project's settings file.
 
-  collect.py --config <settings.json> [--out facts.json]
+  collect.py --config <settings.json> [--out facts.json] [--via <ssh target>]
 
 Facts: name, generated_at (UTC), and one part per source, each {"ok": true, "v": ...} or {"ok": false, "why": ...}:
 host, containers, services (+ channels, programs, certs where the settings "read" names them) from read.py run on the
 server; vm, schedule, copies (the daily snapshots) and signin (the session key's registration) where "gcloud" names them.
-"transport" is "gcloud" (read.py over IAP ssh, in the shared admin session) or "local" (read.py on this machine).
+"transport" is "gcloud" (read.py over IAP ssh, in the shared admin session), "ssh" (read.py over plain ssh to "ssh" "target",
+a known host only) or "local" (read.py on this machine). --via <target> reads over ssh whatever the settings say: the second
+run, from another machine, that tells a dead or impostor server from a quiet one.
 Never renews a sign-in. Writes only --out (or stdout). A source that cannot be read carries its reason, never a guess.
 """
 import argparse, datetime as dt, json, os, shlex, subprocess, sys
@@ -51,6 +53,11 @@ def signin(g, cfg):
             'expires_at': dt.datetime.fromtimestamp(max(exp) / 1e6, dt.timezone.utc).isoformat() if exp else None}
 
 
+def via(C, target):
+    """The settings, read over ssh to <target> when one is given: the same checks, from another machine."""
+    return dict(C, transport='ssh', ssh=dict(C.get('ssh') or {}, target=target)) if target else C
+
+
 def collect(C):
     F = {'name': C['name'], 'generated_at': dt.datetime.now(dt.timezone.utc).isoformat()}
     g = C.get('gcloud')
@@ -66,16 +73,27 @@ def collect(C):
     def server():
         if C['transport'] == 'local':
             return json.loads(subprocess.run([sys.executable, '-I'] + read + [arg], capture_output=True, check=True, timeout=300).stdout)
+        if C['transport'] == 'ssh':
+            s = C['ssh']
+            with open(read[0], 'rb') as f:
+                p = subprocess.run(['ssh', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=20']
+                                   + list(s.get('options', [])) + [s['target'], shlex.join(['sudo', 'python3', '-I', '-', arg])],
+                                   stdin=f, capture_output=True, timeout=300)
+            if p.returncode:
+                err = [l for l in p.stderr.decode('utf8', 'replace').splitlines() if l.strip()]
+                raise RuntimeError((err[-1:] or ['ssh exit %d' % p.returncode])[0][:160])
+            return json.loads(p.stdout)
         with open(read[0], 'rb') as f:
             return json.loads(gcloud(g, cfg, 'compute', 'ssh', g['vm'], '--zone', g['zone'], '--tunnel-through-iap',
                                      '--ssh-key-file', os.path.join(cfg, 'ssh-key'), '--command',
                                      shlex.join(['sudo', 'python3', '-I', '-', arg]), stdin=f))
 
     srv = part(server) if not why else {'ok': False, 'why': why}
-    named = [k for k, n in (('channels', 'channels_file'), ('programs', 'programs'), ('certs', 'certs')) if C['read'].get(n)]
+    named = [k for k, n in (('channels', 'channels_file'), ('programs', 'programs'), ('certs', 'certs'),
+                                         ('held', 'held'), ('probes', 'probes')) if C['read'].get(n)]
     for k in ['host', 'containers', 'services'] + named:
         F[k] = srv['v'].get(k, {'ok': False, 'why': 'the server did not return it'}) if srv['ok'] else {'ok': False, 'why': srv['why']}
-    if g:
+    if g and C['transport'] == 'gcloud':  # the cloud's own facts need its session; an ssh or local read has none
         j = lambda *a: json.loads(gcloud(g, cfg, *a))
         wanted = [('vm', 'vm', lambda: j('compute', 'instances', 'describe', g['vm'], '--zone', g['zone'], '--format=json')),
                   ('schedule', 'schedule', lambda: j('compute', 'resource-policies', 'describe', g['schedule'], '--region', g['region'], '--format=json')),
@@ -92,8 +110,9 @@ def main():
     ar = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ar.add_argument('--config', required=True)
     ar.add_argument('--out')
+    ar.add_argument('--via', help='read over ssh to this target, whatever the settings say')
     a = ar.parse_args()
-    F = collect(json.load(open(a.config))['server'])
+    F = collect(via(json.load(open(a.config))['server'], a.via))
     text = json.dumps(F)
     if a.out:
         tmp = a.out + '.tmp'
