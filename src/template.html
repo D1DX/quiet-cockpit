@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<script>try{var t=localStorage.getItem("cockpit-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+{{COLORS}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:0 1rem 4rem}
+a{color:var(--info)}
+header{padding:1rem 0 .6rem;border-bottom:1px solid var(--line)}
+h1{font-size:1.3rem;margin:0}
+.sub{color:var(--mut);font-size:.9rem;margin-top:.2rem}
+.hrow{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;margin-top:.6rem;font-size:.85rem;color:var(--mut)}
+button{font:inherit;font-size:.85rem;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.25rem .7rem;cursor:pointer}
+.regbar{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .9rem}.chip{border:1px solid var(--line,#8884);border-radius:999px;padding:.2rem .6rem;font-size:.82rem;text-decoration:none;color:inherit;opacity:.65}.chip.open{opacity:1;border-color:var(--accent,#2a7de1);background:color-mix(in srgb,var(--accent,#2a7de1) 14%,transparent)}.chip b{margin-left:.2rem}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem;margin:1rem 0}
+@media(min-width:640px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.6rem .8rem;color:var(--fg);text-decoration:none}
+.tile .k{color:var(--mut);font-size:.78rem}
+.tile .v{font-size:1.15rem;font-weight:700}
+.tile .s{color:var(--mut);font-size:.8rem}
+h2{font-size:1.05rem;margin:1.8rem 0 0}
+.q{color:var(--mut);font-size:.85rem;margin:0 0 .5rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem}
+.row{padding:.45rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.row:last-child{border-bottom:0}
+.tag{font-size:.78rem;color:var(--mut)}
+.nr,.empty{color:var(--mut);font-size:.88rem;margin:.3rem 0}
+.nr{font-style:italic}
+details{margin:.2rem 0}
+summary{cursor:pointer}
+.body{white-space:pre-wrap;font-size:.9rem;margin:.3rem 0}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;border:1px solid var(--line);margin:.35rem 0}
+.bar i{display:block;height:100%}
+.legend{display:flex;gap:.2rem .9rem;flex-wrap:wrap;font-size:.8rem;color:var(--mut)}
+.legend b{color:var(--fg)}
+.done{background:var(--ok)}.work{background:var(--info)}.notstarted{background:var(--mut)}.blocked{background:var(--danger)}.unclassified{background:var(--warn)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.danger{color:var(--danger)}.info{color:var(--info)}
+</style></head><body><div class="wrap">
+{{BODY}}
+</div>
+<script>
+document.getElementById("tg").onclick=function(){var d=document.documentElement,c=d.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"),n=c=="dark"?"light":"dark";d.dataset.theme=n;try{localStorage.setItem("cockpit-theme",n)}catch(e){}};
+</script></body></html>

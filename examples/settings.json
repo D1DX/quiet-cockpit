@@ -1,0 +1,387 @@
+{
+  "project": {
+    "door_cwd": ".",
+    "door_timeout_seconds": 120,
+    "bin": {
+      "registers": "~/bin/registers",
+      "board": "~/bin/board",
+      "documents": "~/bin/documents"
+    },
+    "timezone": "UTC",
+    "timezone_label": "UTC",
+    "repo_roots": [
+      "."
+    ],
+    "repo_depth": 1,
+    "main_branch": "main",
+    "changes_shown": 8,
+    "decisions_shown": 10,
+    "fold_chars": 500,
+    "list_fold": 8,
+    "issue_bound": 250,
+    "files": {
+      "doc": "docs/22-file-tree.md",
+      "root": "src/",
+      "uncovered": [
+        "src/*",
+        "db/*",
+        "tests/*"
+      ],
+      "flag": {
+        "percent": 10,
+        "lines": 20
+      }
+    },
+    "slop": {
+      "days": 14,
+      "recent_days": 3,
+      "paths": [
+        "src",
+        "db",
+        "tests"
+      ],
+      "excludes": [
+        "**/qa/**",
+        "**/audits/**",
+        "**/teardowns/**",
+        "**/drills/**",
+        "**/docs/**",
+        "**/configs/**",
+        "**/*.md"
+      ],
+      "hot": {
+        "commits": 5,
+        "fixes": 3,
+        "churn": 2
+      },
+      "patches": "patches/",
+      "hot_shown": 10
+    },
+    "sections": [
+      {
+        "id": "needs",
+        "title": "Needs you",
+        "question": "What waits on me?",
+        "empty": "Nothing waits on you."
+      },
+      {
+        "id": "update",
+        "title": "Latest update",
+        "question": "What did the team last report?",
+        "empty": "No update has been written."
+      },
+      {
+        "id": "releases",
+        "title": "Releases",
+        "question": "What is being delivered, and how far is it?",
+        "empty": "No issues on the board."
+      },
+      {
+        "id": "board",
+        "title": "Board",
+        "question": "What is open, and where does each issue stand?",
+        "empty": "No open issues."
+      },
+      {
+        "id": "problems",
+        "title": "Defects · Regressions · Chores · Debt",
+        "question": "What fails, and what is owed?",
+        "empty": "No defect, regression, chore or debt."
+      },
+      {
+        "id": "requirements",
+        "title": "Requirements",
+        "question": "How much of what was promised can be checked?",
+        "empty": "No requirements are listed."
+      },
+      {
+        "id": "files",
+        "title": "Files",
+        "question": "Do the files we built still match the file tree's line counts?",
+        "empty": "The file tree lists no files."
+      },
+      {
+        "id": "slop",
+        "title": "Slop map",
+        "question": "Which files keep being changed and fixed?",
+        "empty": "No file changed in the window."
+      },
+      {
+        "id": "decisions",
+        "title": "Decisions",
+        "question": "What was decided lately?",
+        "empty": "No decisions are recorded."
+      },
+      {
+        "id": "changes",
+        "title": "Latest changes",
+        "question": "What changed in the work lately?",
+        "empty": "The project owns no repository."
+      },
+      {
+        "id": "places",
+        "title": "Places",
+        "question": "Where is everything?",
+        "empty": "No places are listed."
+      }
+    ],
+    "tiles": [
+      {
+        "id": "status",
+        "label": "Status"
+      },
+      {
+        "id": "target",
+        "label": "Target"
+      },
+      {
+        "id": "needs",
+        "label": "Needs you",
+        "link": "needs"
+      },
+      {
+        "id": "problems",
+        "label": "Defects",
+        "link": "problems"
+      }
+    ],
+    "status_class": {
+      "Done": "done",
+      "Canceled": "canceled",
+      "In Progress": "work",
+      "Checked": "work",
+      "Landed": "work",
+      "Ratified": "work",
+      "Backlog": "notstarted",
+      "Todo": "notstarted",
+      "Blocked": "blocked"
+    },
+    "status_order": [
+      "Ratified",
+      "Landed",
+      "Checked",
+      "In Progress",
+      "Todo",
+      "Backlog"
+    ],
+    "folded_classes": [
+      "notstarted"
+    ],
+    "finished_status_types": [
+      "completed",
+      "canceled"
+    ],
+    "health": {
+      "onTrack": [
+        "On track",
+        "✔"
+      ],
+      "atRisk": [
+        "At risk",
+        "⚠"
+      ],
+      "offTrack": [
+        "Off track",
+        "✖"
+      ]
+    },
+    "labels": {
+      "read_at": "read {time} {zone}, {date}",
+      "toggle": "Light / dark",
+      "board_link": "Board ↗",
+      "not_read": "not read — {what}: {reason}",
+      "not_read_tile": "not read",
+      "no_date": "no target date",
+      "days_left": "days left: {n}",
+      "days_late": "days late: {n}",
+      "due_today": "due today",
+      "age": "age {n} d",
+      "issues_n": "{n} issues",
+      "open_n": "{n} open issues",
+      "no_release": "No release",
+      "classes": {
+        "done": "done",
+        "work": "in work",
+        "notstarted": "not started",
+        "blocked": "blocked",
+        "unclassified": "not classified"
+      },
+      "unclassified_group": "not classified",
+      "question": "❓ Decision to take",
+      "action": "▶ Step only you can take",
+      "docs_owed": "📄 Documents awaiting your sign-off: {n}",
+      "doc_changed": "changed since it was signed",
+      "doc_never": "never signed",
+      "failing": "✖ Check failing",
+      "stopped": "⚠ Check stopped running",
+      "served_by": "{ids} already serves it",
+      "chore": "🔧 Chore",
+      "debt": "📝 Debt: {n}",
+      "folded_defects": "defects: {n}",
+      "since": "since {date}",
+      "update_by": "{date} · {author}",
+      "req_total": "{n} requirements",
+      "req_runs": "its check runs",
+      "req_served": "no check yet, an open issue serves it",
+      "req_unserved": "no check yet, no open issue serves it",
+      "decision": "Decision",
+      "ruling": "Ruling",
+      "known_up_to": "known here up to {time} {zone}, {date}",
+      "never_fetched": "never fetched here",
+      "no_local_copy": "no local copy of {repo} found",
+      "no_changes": "No changes in the paths the project owns.",
+      "servers": "Servers",
+      "services": "Services",
+      "bound_hit": "the board door hands over at most {n} issues and returned exactly that many; the list may be cut",
+      "empty_door": "the door answered nothing",
+      "what": {
+        "project": "the project record",
+        "update": "the latest update",
+        "links": "the resource links",
+        "issues": "the issues",
+        "milestones": "the releases",
+        "props": "the Properties document",
+        "questions": "the open questions",
+        "actions": "the open actions",
+        "signoffs": "the sign-offs owed",
+        "regressions": "the failing checks",
+        "chores": "the upkeep findings",
+        "debt": "the work with no issue",
+        "reqs": "the requirements",
+        "adr": "the decisions",
+        "rulings": "the rulings",
+        "git": "the repository",
+        "files": "the file tree",
+        "slop": "the commit history"
+      },
+      "show_rest": "Show the rest",
+      "defects_label": "the Defects",
+      "bar": {
+        "questions": "Open questions",
+        "actions": "Actions",
+        "asks": "Asks",
+        "crs": "Change requests",
+        "directives": "Directives",
+        "defects": "Defects",
+        "regressions": "Regressions",
+        "chores": "Chores",
+        "debt": "Debt",
+        "signoffs": "Sign-offs owed",
+        "adr": "Decisions to fold",
+        "rulings": "Rulings to fold"
+      },
+      "no_repo": "the project owns no repository",
+      "files_total": "{rows} rows · the file tree says {said} lines · {now} lines now · {off} off",
+      "file_nums": "file tree {said} · now {now} · {diff}",
+      "file_off": "⚠ off by more than {percent}% and {lines} lines",
+      "not_counted": "not counted",
+      "files_within": "Rows within the threshold: {n}",
+      "files_missing": "Paths in the file tree that match no tracked file: {n}",
+      "files_missing_none": "Every path in the file tree matches a tracked file.",
+      "files_uncovered": "Tracked configs, patches and scripts no row covers: {n}",
+      "files_uncovered_none": "Every tracked config, patch and script is in a row.",
+      "slop_total": "{hot} hot spots among {n} files changed in the last {days} days",
+      "slop_nums": "{n} commits in {days} d · {m} in {recent} d · {fix} fixes · changed {churn:.1f}× its {lines} lines",
+      "slop_ids": "issues ({n}): {ids}",
+      "slop_hot": "hot: {why}",
+      "hot_why": {
+        "commits": "{n} or more commits in {days} days",
+        "fixes": "{n} or more fix commits",
+        "churn": "lines changed at least {n}× its size"
+      },
+      "slop_more": "More hot spots: {n}",
+      "slop_rest": "Changed but not hot: {n}",
+      "patches": "Our changes to the engine ({dir}): {n}",
+      "patch_nums": "{lines} lines · {n} commits in {days} d · {fix} fixes"
+    },
+    "debt_ack": {},
+    "fold_documents": [
+      "docs/*.md"
+    ]
+  },
+  "server": {
+    "name": "example-server",
+    "subtitle": "One cloud VM running the app",
+    "timezone": "UTC",
+    "transport": "gcloud",
+    "gcloud": {
+      "project": "example-project",
+      "zone": "europe-west1-b",
+      "region": "europe-west1",
+      "vm": "example-vm",
+      "schedule": "example-vm-daily",
+      "account": "admin@example.org",
+      "session_file": "/run/user/{uid}/admin-session"
+    },
+    "read": {
+      "channels_file": "/opt/app/data/gateway_state.json",
+      "programs": {
+        "Docker": [
+          "docker",
+          "version",
+          "--format",
+          "{{.Server.Version}}"
+        ],
+        "Docker Compose": [
+          "docker",
+          "compose",
+          "version",
+          "--short"
+        ],
+        "nginx": [
+          "dpkg-query",
+          "-W",
+          "-f",
+          "${Version}",
+          "nginx"
+        ],
+        "Ops Agent": [
+          "dpkg-query",
+          "-W",
+          "-f",
+          "${Version}",
+          "google-cloud-ops-agent"
+        ]
+      },
+      "units": [
+        "nginx"
+      ],
+      "timer_prefix": "app-",
+      "certs": [
+        {
+          "name": "Sign-in certificate",
+          "kind": "ssh",
+          "path": "/etc/ssh/certs/agent-cert.pub",
+          "min_left_s": 14400
+        }
+      ]
+    },
+    "channels": [
+      [
+        "whatsapp",
+        "WhatsApp"
+      ],
+      [
+        "telegram",
+        "Telegram"
+      ],
+      [
+        "email",
+        "Mail"
+      ]
+    ],
+    "allow_stopped": [
+      "trial-*"
+    ],
+    "thresholds": {
+      "mem_warn": 0.8,
+      "mem_bad": 0.9,
+      "disk_warn": 0.75,
+      "disk_bad": 0.85,
+      "backup_max_age_s": 90000,
+      "signin_min_left_s": 600,
+      "cert_min_left_s": 1209600,
+      "heartbeat_max_age_s": 7200
+    }
+  }
+}

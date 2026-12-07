@@ -1,0 +1,26 @@
+{
+  "colors": {
+    "light": {
+      "bg": "#f6f7f9",
+      "panel": "#ffffff",
+      "line": "#d5d9e0",
+      "fg": "#1b1f24",
+      "mut": "#4b5563",
+      "ok": "#12713b",
+      "warn": "#8a4b00",
+      "danger": "#b3261e",
+      "info": "#0b5cad"
+    },
+    "dark": {
+      "bg": "#0f1115",
+      "panel": "#171a20",
+      "line": "#2b303a",
+      "fg": "#e8eaed",
+      "mut": "#a3abb8",
+      "ok": "#5fd38d",
+      "warn": "#e8a35a",
+      "danger": "#ff8a80",
+      "info": "#7ab8f5"
+    }
+  }
+}
