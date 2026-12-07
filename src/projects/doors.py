@@ -148,7 +148,8 @@ def gather(c, project):
     return R
 
 def git_lines(path, ref, roots):
-    """{tracked file: lines} at ref under roots; a binary or empty file counts 0."""
+    """{tracked file: lines} at ref under roots; a binary or empty file counts 0. An empty root is the whole repository."""
+    roots = [r or "." for r in roots]
     names, err = run(["git", "-C", path, "ls-tree", "-r", "--name-only", ref, "--", *roots])
     if err:
         return None, err

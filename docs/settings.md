@@ -31,7 +31,7 @@ One JSON file per project, with up to two parts. A builder whose part is missing
 | `timezone`, `timezone_label` | display zone |
 | `repo_roots`, `repo_depth`, `main_branch` | where to look for local copies of the project's repositories |
 | `changes_shown`, `decisions_shown`, `fold_chars`, `list_fold`, `issue_bound` | how much each section shows |
-| `files`, `slop` | the file-tree and code-churn sections |
+| `files`, `slop` | the file-tree and code-churn sections; an empty `files.root` covers the whole repository |
 | `sections`, `tiles`, `labels` | the page's sections, top tiles and every word it prints |
 | `status_class`, `status_order`, `folded_classes`, `finished_status_types` | how issue statuses group |
 | `health`, `debt_ack`, `fold_documents` | the health bar, acknowledged debt, and documents folded into the page |
