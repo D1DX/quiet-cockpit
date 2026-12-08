@@ -27,10 +27,10 @@ class Serve(unittest.TestCase):
     def test_any_other_client_is_refused(self):
         self.assertEqual(self.read({'100.64.0.1'})[0], 403)
 
-    def test_same_user_trusts_a_client_socket_of_this_user_only(self):
-        self.assertEqual(self.read(set(), same_user=True, uid_of=lambda ip, port: os.getuid())[0], 200)
-        self.assertEqual(self.read(set(), same_user=True, uid_of=lambda ip, port: os.getuid() + 1)[0], 403)
-        self.assertEqual(self.read(set(), same_user=True, uid_of=lambda ip, port: None)[0], 403)
+    def test_a_listed_user_reads_only_through_its_own_client_socket(self):
+        self.assertEqual(self.read(set(), uids={1003}, uid_of=lambda ip, port: 1003)[0], 200)
+        self.assertEqual(self.read(set(), uids={1003}, uid_of=lambda ip, port: 1004)[0], 403)
+        self.assertEqual(self.read(set(), uids={1003}, uid_of=lambda ip, port: None)[0], 403)
 
     def test_socket_uid_reads_the_kernel_table(self):
         with tempfile.NamedTemporaryFile('w', suffix='tcp', delete=False) as f:
