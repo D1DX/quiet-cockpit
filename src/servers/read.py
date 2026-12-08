@@ -41,6 +41,7 @@ def containers():
         out.append({'name': c['Name'].lstrip('/'), 'image': c['Config']['Image'], 'status': s['Status'],
                     'health': (s.get('Health') or {}).get('Status'), 'started': s['StartedAt'], 'finished': s['FinishedAt'],
                     'exit': s['ExitCode'], 'restarts': c.get('RestartCount', 0),
+                    'restart': ((c.get('HostConfig') or {}).get('RestartPolicy') or {}).get('Name') or 'no',
                     'project': (c['Config'].get('Labels') or {}).get('com.docker.compose.project')})
     return out
 
@@ -121,7 +122,7 @@ def probes():
 
 if __name__ == '__main__':
     P.update(json.loads(sys.argv[1]) if len(sys.argv) > 1 else {})
-    out = {'host': part(host), 'containers': part(containers), 'services': part(services)}
+    out = {} if P.get('named_only') else {'host': part(host), 'containers': part(containers), 'services': part(services)}
     for key, named, f in (('channels', 'channels_file', channels), ('programs', 'programs', programs), ('certs', 'certs', certs),
                           ('held', 'held', held), ('probes', 'probes', probes)):
         if P.get(named):

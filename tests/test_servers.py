@@ -303,5 +303,40 @@ class CollectOverSsh(unittest.TestCase):
         self.assertNotIn('vm', F)  # the cloud's own facts are not read over ssh
 
 
+class OneShotAndLocalCerts(unittest.TestCase):
+    def test_a_finished_one_shot_is_silent_and_a_failed_one_is_not(self):
+        f = changed()
+        one = dict(f['containers']['v'][1], name='init', exit=0, restart='no')
+        f['containers']['v'] += [one, dict(one, name='migrate', exit=1), dict(one, name='api', restart='always')]
+        code, lines, _, _ = run(f)
+        self.assertEqual(sorted(lines), ['stub-server: containers: api is exited, exit 0',
+                                         'stub-server: containers: migrate is exited, exit 1'])
+
+    def test_a_local_cert_is_read_here_and_never_sent_to_the_server(self):
+        sys.path.insert(0, HERE)
+        import collect
+        with tempfile.TemporaryDirectory() as d:
+            key = os.path.join(d, 'ca')
+            subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', key], check=True)
+            subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', os.path.join(d, 'user')], check=True)
+            subprocess.run(['ssh-keygen', '-q', '-s', key, '-I', 'test', '-V', '+1h', os.path.join(d, 'user.pub')], check=True, capture_output=True)
+            fake = os.path.join(d, 'ssh')
+            with open(fake, 'w') as f:
+                f.write('#!/bin/sh\ncat >/dev/null\necho "$@" > %s\necho "Host key verification failed." >&2\nexit 255\n' % os.path.join(d, 'args'))
+            os.chmod(fake, 0o755)
+            old = os.environ['PATH']
+            os.environ['PATH'] = d + os.pathsep + old
+            try:
+                cert = {'name': 'release', 'kind': 'ssh', 'path': os.path.join(d, 'user-cert.pub'), 'where': 'local'}
+                F = collect.collect(collect.via(dict(CONFIG, read={'certs': [cert]}), 'test-server'))
+                sent = open(os.path.join(d, 'args')).read()
+            finally:
+                os.environ['PATH'] = old
+        self.assertNotIn('user-cert.pub', sent)
+        self.assertTrue(F['certs']['ok'], F['certs'])
+        self.assertEqual([c['name'] for c in F['certs']['v']], ['release'])
+        self.assertEqual(F['host'], {'ok': False, 'why': 'Host key verification failed.'})
+
+
 if __name__ == '__main__':
     unittest.main()

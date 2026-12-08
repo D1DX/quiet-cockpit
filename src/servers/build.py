@@ -172,8 +172,9 @@ def s_running(F, C):
     down = [c for c in cs if c['status'] != 'running']
     sick = [c for c in up if c['health'] == 'unhealthy']
     restarted = [c for c in up if c['restarts']]
+    done = lambda c: c['status'] == 'exited' and c['exit'] == 0 and c.get('restart') == 'no'  # a one-shot that finished its run
     for c in down:
-        if not any(fnmatch.fnmatch(c['name'], pat) for pat in C['allow_stopped']):
+        if not done(c) and not any(fnmatch.fnmatch(c['name'], pat) for pat in C['allow_stopped']):
             X.append(f'containers: {c["name"]} is {c["status"]}, exit {c["exit"]}')
     for c in sick:
         X.append(f'containers: {c["name"]} is unhealthy')

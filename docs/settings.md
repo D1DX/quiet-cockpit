@@ -15,11 +15,11 @@ One JSON file per project, with up to two parts. A builder whose part is missing
 | `read.units` | systemd units whose state to show |
 | `read.timer_prefix` | show the systemd timers whose name starts with this |
 | `read.channels_file` | a chat gateway's state file; enables the channels check |
-| `read.certs` | certificates to watch: `name`, `path`, `kind` (`x509` default, or `ssh`), optional `min_left_s` |
+| `read.certs` | certificates to watch: `name`, `path`, `kind` (`x509` default, or `ssh`), optional `min_left_s`, optional `where`: `local` reads it on the machine the collector runs on instead of the server |
 | `read.held` | runs that must not hold a slot too long: `name`, `glob` (the files or folders a run holds, e.g. `/srv/app/runs/*/lock`), `max_age_s` (age by modification time) |
 | `read.probes` | services whose key must still work: `name`, `url`, optional `method` (`GET`), `key_file` (a file on the server holding the key, read at each run, so the key is never in settings), `header` (`Authorization`), `scheme` (`Bearer`), `expect` (status codes that count as good; `[200]`) |
 | `channels` | `[id, label]` pairs: the channels expected to be connected |
-| `allow_stopped` | container name patterns that may be stopped without counting as a problem |
+| `allow_stopped` | container name patterns that may be stopped without counting as a problem. A container whose restart policy is `no` and that exited 0 has finished its run and is never a problem; one that exited otherwise is |
 | `thresholds` | `mem_warn`, `mem_bad`, `disk_warn`, `disk_bad` (fractions); `backup_max_age_s`, `signin_min_left_s`, `cert_min_left_s`, `heartbeat_max_age_s` (seconds). Every one is required |
 
 ## `project` (project page)

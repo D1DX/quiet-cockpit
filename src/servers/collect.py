@@ -68,11 +68,17 @@ def collect(C):
         except Exception as ex:
             why = 'no shared session (%s)' % str(ex)[:100]
     read = [os.path.join(HERE, 'read.py')]
-    arg = json.dumps(C['read'])
+    certs = C['read'].get('certs') or []
+    here = [c for c in certs if c.get('where') == 'local']  # a cert on the machine the collector runs on, not on the server
+    R = dict(C['read'], certs=[c for c in certs if c.get('where') != 'local'])
+    arg = json.dumps(R)
+
+    def local(a):
+        return json.loads(subprocess.run([sys.executable, '-I'] + read + [a], capture_output=True, check=True, timeout=300).stdout)
 
     def server():
         if C['transport'] == 'local':
-            return json.loads(subprocess.run([sys.executable, '-I'] + read + [arg], capture_output=True, check=True, timeout=300).stdout)
+            return local(arg)
         if C['transport'] == 'ssh':
             s = C['ssh']
             with open(read[0], 'rb') as f:
@@ -90,9 +96,14 @@ def collect(C):
 
     srv = part(server) if not why else {'ok': False, 'why': why}
     named = [k for k, n in (('channels', 'channels_file'), ('programs', 'programs'), ('certs', 'certs'),
-                                         ('held', 'held'), ('probes', 'probes')) if C['read'].get(n)]
+                                         ('held', 'held'), ('probes', 'probes')) if R.get(n)]
     for k in ['host', 'containers', 'services'] + named:
         F[k] = srv['v'].get(k, {'ok': False, 'why': 'the server did not return it'}) if srv['ok'] else {'ok': False, 'why': srv['why']}
+    if here:
+        h = part(lambda: local(json.dumps({'certs': here, 'named_only': True}))['certs'])
+        h = h['v'] if h['ok'] else {'ok': False, 'why': 'here: ' + h['why']}
+        s = F.get('certs')
+        F['certs'] = h if s is None or not h['ok'] else s if not s['ok'] else {'ok': True, 'v': s['v'] + h['v']}
     if g and C['transport'] == 'gcloud':  # the cloud's own facts need its session; an ssh or local read has none
         j = lambda *a: json.loads(gcloud(g, cfg, *a))
         wanted = [('vm', 'vm', lambda: j('compute', 'instances', 'describe', g['vm'], '--zone', g['zone'], '--format=json')),
