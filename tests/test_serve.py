@@ -32,6 +32,38 @@ class Serve(unittest.TestCase):
         self.assertEqual(self.read(set(), uids={1003}, uid_of=lambda ip, port: 1004)[0], 403)
         self.assertEqual(self.read(set(), uids={1003}, uid_of=lambda ip, port: None)[0], 403)
 
+    def call(self, allowed, method, **kw):
+        with tempfile.TemporaryDirectory() as d:
+            s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), serve.handler(d, allowed, **kw))
+            threading.Thread(target=s.serve_forever, daemon=True).start()
+            try:
+                req = urllib.request.Request(f'http://127.0.0.1:{s.server_port}/refresh', method=method, data=b'' if method == 'POST' else None)
+                with urllib.request.urlopen(req) as r:
+                    return r.status
+            except urllib.error.HTTPError as e:
+                return e.code
+            finally:
+                s.shutdown()
+                s.server_close()
+
+    def test_refresh_is_offered_only_when_a_command_is_set(self):
+        self.assertEqual(self.call({'127.0.0.1'}, 'GET', refresh='true'), 204)
+        self.assertEqual(self.call({'127.0.0.1'}, 'GET'), 404)
+        self.assertEqual(self.call({'127.0.0.1'}, 'POST'), 404)
+
+    def test_a_press_runs_the_command_and_says_whether_it_worked(self):
+        with tempfile.TemporaryDirectory() as d:
+            mark = os.path.join(d, 'ran')
+            self.assertEqual(self.call({'127.0.0.1'}, 'POST', refresh=f'touch {mark}'), 200)
+            self.assertTrue(os.path.exists(mark))
+        self.assertEqual(self.call({'127.0.0.1'}, 'POST', refresh='echo broken >&2; exit 3'), 500)
+
+    def test_an_untrusted_client_cannot_refresh(self):
+        with tempfile.TemporaryDirectory() as d:
+            mark = os.path.join(d, 'ran')
+            self.assertEqual(self.call({'100.64.0.1'}, 'POST', refresh=f'touch {mark}'), 403)
+            self.assertFalse(os.path.exists(mark))
+
     def test_socket_uid_reads_the_kernel_table(self):
         with tempfile.NamedTemporaryFile('w', suffix='tcp', delete=False) as f:
             f.write('  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n'

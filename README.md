@@ -24,6 +24,8 @@ To keep the pages open in a browser, rebuild them from cron or a timer and serve
 python3 src/serve.py --dir pages/ --bind 127.0.0.1 --port 8954 --same-user
 ```
 
+Add `--refresh '<command>'` to put a Refresh button on the pages: a press runs that command (your rebuild) on the server and reloads the page when it exits 0. Only trusted clients can press it, and nothing from the request reaches the command.
+
 Every settings key: [`docs/settings.md`](docs/settings.md).
 
 ## Rules it keeps

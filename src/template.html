@@ -44,5 +44,6 @@ summary{cursor:pointer}
 {{BODY}}
 </div>
 <script>
+(function(){var tg=document.getElementById("tg");if(!tg||!/^http/.test(location.protocol))return;fetch("refresh",{cache:"no-store"}).then(function(r){if(r.status!=204)return;var b=document.createElement("button");b.type="button";b.textContent="Refresh";tg.parentNode.insertBefore(b,tg);var fail=function(){b.disabled=false;b.textContent="Refresh failed, retry"};b.onclick=function(){b.disabled=true;b.textContent="Refreshing\u2026";fetch("refresh",{method:"POST"}).then(function(r){if(r.ok)location.reload();else fail()},fail)}}).catch(function(){})})();
 document.getElementById("tg").onclick=function(){var d=document.documentElement,c=d.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"),n=c=="dark"?"light":"dark";d.dataset.theme=n;try{localStorage.setItem("cockpit-theme",n)}catch(e){}};
 </script></body></html>
