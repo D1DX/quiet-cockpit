@@ -25,3 +25,10 @@ class WholeRepoRoot(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ServerNames(unittest.TestCase):
+    def test_a_server_shows_by_name_whether_a_name_or_a_record(self):
+        import build
+        self.assertEqual([build.server_name(x) for x in ("box-a", {"server": "box-b", "role": "app"}, {"host": "h"}, {"x": 1})],
+                         ["box-a", "box-b", "h", '{"x": 1}'])

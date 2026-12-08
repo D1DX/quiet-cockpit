@@ -250,6 +250,12 @@ def s_changes(c):
         out.append(f'<div class="panel"><b>{e(repo)}</b> <span class="tag">{e(known)}</span>{rows}</div>')
     return "".join(out), not out
 
+def server_name(x):
+    """A server a project owns: its name, whether written as a name or as a record ({"server"|"name"|"host"|"id": ...})."""
+    if isinstance(x, dict):
+        return next((str(x[k]) for k in ("server", "name", "host", "id") if x.get(k)), json.dumps(x, ensure_ascii=False))
+    return str(x)
+
 def s_places(c):
     lk, l1 = got(c, "links")
     pr, l2 = got(c, "props")
@@ -258,7 +264,7 @@ def s_places(c):
         servers, svcs = (pr.get("owns") or {}).get("servers") or [], pr.get("services") or {}
         svc = [f'{x.get("platform")} · {x.get("feature")}' for k in svcs for x in svcs[k]]
         if servers:
-            out.append(row(f'<b>{e(c.L["servers"])}</b> {e(", ".join(servers))}'))
+            out.append(row(f'<b>{e(c.L["servers"])}</b> {e(", ".join(map(server_name, servers)))}'))
         if svc:
             out.append(row(f'<b>{e(c.L["services"])}</b> ' + (fold(str(len(svc)), "".join(row(e(s)) for s in svc))
                                                            if len(svc) > c.cfg["list_fold"] else e(", ".join(svc)))))
