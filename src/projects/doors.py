@@ -140,9 +140,11 @@ def gather(c, project):
         rows = rows if isinstance(rows, list) else next((v for v in (rows or {}).values() if isinstance(v, list)), [])
         text = "".join(open(f, encoding="utf-8").read() for g in cfg["fold_documents"] for f in glob.glob(os.path.join(c.door_cwd, g)))
         R[k + "_open"] = ([r for r in rows if r.get("status") not in ("voided", "void") and not re.search(re.escape(r["id"]) + r"\b", text)], None)
-    rows, err = db("checks", "list")   # Defects: this project's failing checks, each against the requirement it breaks
-    R["defects"] = (None, err) if err else ([db("checks", "get", str(x["id"]))[0] or x for x in rows or []
-                                            if x.get("issue") == project and x.get("overall") == "FAIL"], None)
+    # Defects: the project's open rows of the Defects register, each a requirement that worked and stopped working
+    rows, err = db("defects", "list", project, "--open")
+    R["defects"] = (None, err) if err else (rows if isinstance(rows, list) else next((v for v in (rows or {}).values() if isinstance(v, list)), []), None)
+    rows, err = db("checks", "list")   # failing checks folded into a requirement: the Debt rows they belong to are tagged
+    R["checks"] = (None, err) if err else ([x for x in rows or [] if x.get("issue") == project and x.get("overall") == "FAIL"], None)
     R["git"] = [(en["repo"], *read_repo(c, en)) for en in ((R["props"][0] or {}).get("owns") or {}).get("repos") or []]
     R["files"], R["slop"] = read_code(c, ((R["props"][0] or {}).get("owns") or {}).get("repos") or [])
     return R

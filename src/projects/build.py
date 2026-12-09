@@ -130,26 +130,22 @@ def s_board(c):
                         rows, k not in c.cfg["folded_classes"]))
     return "".join(out), not groups
 
-def live_defect(d):
-    """A defect stays open until its check carries an end state (folded into a requirement, or replaced)."""
-    return d.get("overall") == "FAIL" and not d.get("proof_state")
-
-
 def s_problems(c):
     out, total, whole, folded = [], 0, True, {}
     dl, derr = c.R.get("defects", (None, "not read"))
     if dl is None:
         out.append(row(f'<span class="muted">{e(c.L["not_read"].format(what=c.L["defects_label"], reason=derr))}</span>')); whole = False
     else:
-        for d in dl:
-            if str(d.get("proof_state") or "").startswith("folded:"):
-                req = d["proof_state"].split(":", 1)[1]
-                folded[req] = folded.get(req, 0) + 1
-        dl = [d for d in dl if live_defect(d)]
         total += len(dl)
-        for d in dl:
-            for r in d.get("results") or [{}]:
-                out.append(row(e(r.get("requirement") or r.get("name") or d.get("id")), e(r.get("why") or "")))
+        for d in sorted(dl, key=lambda d: d.get("last_seen") or d.get("created_at") or "", reverse=True):
+            tags = "".join(f' <span class="tag">{e(str(x))}</span>' for x in (d.get("id"), d.get("requirement")) if x)
+            seen = d.get("last_seen") or d.get("created_at")
+            out.append(row(fold(e(d.get("title") or d.get("id")) + tags, f'<div class="body">{e(d.get("body") or "")}</div>'),
+                           e(c.L["age"].format(n=(c.now - dt.datetime.fromisoformat(seen)).days)) if seen else ""))
+    for d in c.R.get("checks", (None, None))[0] or []:
+        if str(d.get("proof_state") or "").startswith("folded:"):
+            req = d["proof_state"].split(":", 1)[1]
+            folded[req] = folded.get(req, 0) + 1
     served = {r["requirement"]: r["open"] for r in (c.R["reqs"][0] or {}).get("requirements", [])}
     since = lambda r: c.L["since"].format(date=date(c, r.get("since")))
     for key in ("regressions", "chores", "debt"):
@@ -179,7 +175,13 @@ def s_requirements(c):
     parts = [("done", c.L["req_runs"], n(lambda r: not r.get("pending"))),
              ("work", c.L["req_served"], n(lambda r: bool(r.get("pending") and r.get("open")))),
              ("notstarted", c.L["req_unserved"], n(lambda r: bool(r.get("pending") and not r.get("open"))))]
-    return f'<p><b>{e(c.L["req_total"].format(n=len(rs)))}</b></p>' + bar(c, parts), not rs
+    groups = (("done", lambda r: not r.get("pending")), ("work", lambda r: bool(r.get("pending") and r.get("open"))),
+              ("notstarted", lambda r: bool(r.get("pending") and not r.get("open"))))
+    name = lambda r: e(r.get("requirement") or r.get("key") or r.get("id")) + (f' <span class="muted">{e(r["title"])}</span>' if r.get("title") else "")
+    lists = "".join(fold(f'{e(label)} · {n}', "".join(row(name(r) + "".join(f' <span class="tag">{e(i)}</span>' for i in r.get("open") or []))
+                                                      for r in rs if f(r)))
+                    for (k, label, n), (_, f) in zip(parts, groups) if n)
+    return f'<p><b>{e(c.L["req_total"].format(n=len(rs)))}</b></p>' + bar(c, parts) + lists, not rs
 
 def sub(text):
     return f'<div class="tag">{e(text)}</div>'
@@ -341,7 +343,7 @@ def statusbar(c, project):
         (c.L["bar"]["questions"], n("questions"), "needs"), (c.L["bar"]["actions"], n("actions"), "needs"),
         (c.L["bar"]["asks"], n("asks", True), "needs"), (c.L["bar"]["crs"], n("crs", True), "needs"),
         (c.L["bar"]["directives"], n("directives", True), "needs"),
-        (c.L["bar"]["defects"], None if defects is None else sum(1 for d in defects if live_defect(d)), "problems"),
+        (c.L["bar"]["defects"], None if defects is None else len(defects), "problems"),
         (c.L["bar"]["regressions"], n("regressions"), "problems"), (c.L["bar"]["chores"], n("chores"), "problems"),
         (c.L["bar"]["debt"], n("debt"), "problems"), (c.L["bar"]["signoffs"], n("signoffs"), "needs"),
         (c.L["bar"]["adr"], n("adr_open"), "decisions"), (c.L["bar"]["rulings"], n("rulings_open"), "decisions"))]
